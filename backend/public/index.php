@@ -1,62 +1,49 @@
-<?php 
-    require __DIR__ . '/../config/database.php';
+<?php
+require __DIR__ . '/../config/database.php';
 
-    // $message=_get
+$statsQuery = "SELECT
+    (SELECT COUNT(*) FROM learners) AS learners_count,
+    (SELECT COUNT(*) FROM subjects) AS subjects_count,
+    (SELECT COUNT(*) FROM presentations) AS presentations_count,
+    (SELECT AVG(grade) FROM presentations WHERE grade IS NOT NULL) AS average_note";
+$stats = $pdo->query($statsQuery)->fetch(PDO::FETCH_ASSOC);
 
-    $query="SELECT
-        (SELECT COUNT(*) FROM trainers) AS trainers_count,
-        (SELECT COUNT(*) FROM learners) AS learners_count,
-        (SELECT COUNT(*) FROM subjects) AS subjects_count,
-        (SELECT COUNT(*) FROM presentations) AS presentations_count,
-        (SELECT AVG(grade) FROM presentations) AS average_note
-         ";
+$subjectAverages = $pdo->query("SELECT s.title, AVG(p.grade) AS average_grade, COUNT(p.grade) AS graded_count
+    FROM subjects AS s
+    LEFT JOIN presentations AS p ON p.subject_id = s.id
+    GROUP BY s.id, s.title
+    ORDER BY average_grade DESC, s.title ASC")->fetchAll(PDO::FETCH_ASSOC);
 
-$stmt=$pdo->query($query);
+$topLearners = $pdo->query("SELECT l.name, AVG(p.grade) AS average_grade, COUNT(p.grade) AS graded_count
+    FROM learners AS l
+    INNER JOIN presentations AS p ON p.learner_id = l.id
+    WHERE p.grade IS NOT NULL
+    GROUP BY l.id, l.name
+    ORDER BY average_grade DESC, graded_count DESC, l.name ASC
+    LIMIT 3")->fetchAll(PDO::FETCH_ASSOC);
 
+$presentationsByCategory = $pdo->query("SELECT s.category, COUNT(p.id) AS presentation_count
+    FROM subjects AS s
+    LEFT JOIN presentations AS p ON p.subject_id = s.id
+    GROUP BY s.category
+    ORDER BY s.category")->fetchAll(PDO::FETCH_ASSOC);
 
-$stats=$stmt->fetch(PDO::FETCH_ASSOC);
+$subjectsNeverPresented = $pdo->query("SELECT s.title, s.difficulty
+    FROM subjects AS s
+    LEFT JOIN presentations AS p ON p.subject_id = s.id
+    WHERE p.id IS NULL
+    ORDER BY s.title")->fetchAll(PDO::FETCH_ASSOC);
 
-$top3query="
-            select l.name,p.grade from
-             presentations as p
-              inner join learners as l 
-              on l.id=p.learner_id  
-              order by grade desc
-               limit 3;";
+$learnersWithoutPresentations = $pdo->query("SELECT l.name
+    FROM learners AS l
+    LEFT JOIN presentations AS p ON p.learner_id = l.id
+    WHERE p.id IS NULL
+    ORDER BY l.name")->fetchAll(PDO::FETCH_ASSOC);
 
-$top3stmt=$pdo->query($top3query);
-
-$top3=$top3stmt->fetchAll(PDO::FETCH_ASSOC);
-
-
-$PresByCatQuery="
-                select s.category,count(p.id) as number 
-                from presentations as p
-                inner join subjects as s
-                on p.subject_id=s.id
-                group by s.category;
-                ";
-
-$PresByCatStmt=$pdo->query($PresByCatQuery);
-
-$PresByCat=$PresByCatStmt->fetchAll(PDO::FETCH_ASSOC);
-
-$learnersWithoutPrQr=" select l.name, count(p.id) as presentations from learners as l left join presentations as p on l.id=p.learner_id group by l.id having presentations=0 ;";
-
-$learnersWithoutPrStmt=$pdo->query($learnersWithoutPrQr);
-
-$learnersWithoutPr=$learnersWithoutPrStmt->fetchAll(PDO::FETCH_ASSOC);
-
-
-$subjectsNeverPresentedQRY="select s.title ,count(p.id) as presentations from subjects as s left join presentations as p on p.subject_id=s.id group by s.id having presentations=0;";
-
-$subjectsNeverPresentedStmt=$pdo->query($subjectsNeverPresentedQRY);
-
-$subjectsNeverPresented=$subjectsNeverPresentedStmt->fetchAll(PDO::FETCH_ASSOC);
-
+$escape = static fn($value): string => htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+$formatGrade = static fn($value): string => $value === null ? '—' : number_format((float) $value, 2, ',', '');
+$difficultyLabels = [1 => 'Facile', 2 => 'Moyen', 3 => 'Difficile'];
 ?>
-
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -66,107 +53,91 @@ $subjectsNeverPresented=$subjectsNeverPresentedStmt->fetchAll(PDO::FETCH_ASSOC);
     <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<!-- Barre de navigation -->
 <header class="topbar">
     <div class="topbar-inner">
-        <a class="brand" href="index.html">Veille<span>Hub</span></a>
+        <a class="brand" href="index.php">Veille<span>Hub</span></a>
         <nav class="nav">
             <a href="index.php">Statistiques</a>
             <a href="sujets/index.php">Sujets</a>
-            <a href="apprenants/index.html">Apprenants</a>
-            <a href="presentations/index.html">Présentations</a>
+            <a href="apprenants/index.php">Apprenants</a>
+            <a href="presentations/index.php">Présentations</a>
         </nav>
     </div>
 </header>
 <main class="container">
-<!-- Titre de la page -->
-<div class="page-head">
-    <div>
-        <h1>Statistiques</h1>
-        <p class="subtitle">Le suivi des veilles de la classe en un coup d'œil.</p>
+    <div class="page-head">
+        <div>
+            <h1>Statistiques</h1>
+            <p class="subtitle">Le suivi des veilles de la classe en un coup d'œil.</p>
+        </div>
     </div>
-</div>
 
-<!-- Chiffres clés -->
-<section class="kpis">
-    <div class="kpi">
-        <div class="kpi-value"><?= $stats["learners_count"]?></div>
-        <div class="kpi-label">Apprenants</div>
-    </div>
-    <div class="kpi">
-        <div class="kpi-value"><?= $stats["subjects_count"]?></div>
-        <div class="kpi-label">Sujets de veille</div>
-    </div>
-    <div class="kpi">
-        <div class="kpi-value"><?= $stats["presentations_count"]?></div>
-        <div class="kpi-label">Présentations</div>
-    </div>
-    <div class="kpi">
-        <div class="kpi-value"><?= $stats["average_note"]?></div>
-        <div class="kpi-label">Note moyenne / 20</div>
-    </div>
-</section>
-
-<!-- Statistiques détaillées -->
-<div class="grid-2">
-    <section class="card">
-        <h2>Note moyenne par sujet</h2>
-        <ul class="list">
-            <li><span>Docker pour les débutants</span><strong>16.5</strong></li>
-            <li><span>Les jointures SQL</span><strong>15.0</strong></li>
-            <li><span>Git : les branches</span><strong>13.8</strong></li>
-        </ul>
+    <section class="kpis">
+        <div class="kpi"><div class="kpi-value"><?= $escape($stats['learners_count']) ?></div><div class="kpi-label">Apprenants</div></div>
+        <div class="kpi"><div class="kpi-value"><?= $escape($stats['subjects_count']) ?></div><div class="kpi-label">Sujets de veille</div></div>
+        <div class="kpi"><div class="kpi-value"><?= $escape($stats['presentations_count']) ?></div><div class="kpi-label">Présentations</div></div>
+        <div class="kpi"><div class="kpi-value"><?= $escape($formatGrade($stats['average_note'])) ?></div><div class="kpi-label">Note moyenne / 20</div></div>
     </section>
 
-    <section class="card">
-        <h2>Top 3 des apprenants</h2>
-        <ul class="list">
-            <li><span>1. <?= $top3[0]["name"] ?></span><strong><?= $top3[0]["grade"] ?></strong></li>
-            <li><span>2. <?= $top3[1]["name"] ?></span><strong><?= $top3[1]["grade"] ?></strong></li>
-            <li><span>3. <?= $top3[2]["name"] ?></span><strong><?= $top3[2]["grade"] ?></strong></li>
-        </ul>
-    </section>
+    <div class="grid-2">
+        <section class="card">
+            <h2>Note moyenne par sujet</h2>
+            <ul class="list">
+                <?php foreach ($subjectAverages as $subject): ?>
+                    <li><span><?= $escape($subject['title']) ?></span><strong><?= $escape($formatGrade($subject['average_grade'])) ?><?= $subject['average_grade'] !== null ? ' / 20' : '' ?></strong></li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
 
-    <section class="card">
-        <h2>Présentations par catégorie</h2>
-        <ul class="list">
-            <?php foreach($PresByCat as $v) :?>
+        <section class="card">
+            <h2>Top 3 des apprenants</h2>
+            <ul class="list">
+                <?php if (!$topLearners): ?>
+                    <li><span>Aucune présentation notée pour le moment.</span></li>
+                <?php else: ?>
+                    <?php foreach ($topLearners as $rank => $learner): ?>
+                        <li><span><?= $rank + 1 ?>. <?= $escape($learner['name']) ?></span><strong><?= $escape($formatGrade($learner['average_grade'])) ?> / 20</strong></li>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </ul>
+        </section>
 
-                <li><span><?= htmlspecialchars($v["category"]) ?></span><strong><?= htmlspecialchars($v["number"]) ?></strong></li>
-            <?php endforeach;?>
-        </ul>
-    </section>
+        <section class="card">
+            <h2>Présentations par catégorie</h2>
+            <ul class="list">
+                <?php foreach ($presentationsByCategory as $row): ?>
+                    <li><span><?= $escape($row['category']) ?></span><strong><?= $escape($row['presentation_count']) ?></strong></li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
 
-    <section class="card">
-        <h2>Sujets jamais présentés</h2>
-        <ul class="list">
+        <section class="card">
+            <h2>Sujets jamais présentés</h2>
+            <ul class="list">
+                <?php if (!$subjectsNeverPresented): ?>
+                    <li><span>Tous les sujets ont déjà été présentés.</span></li>
+                <?php else: ?>
+                    <?php foreach ($subjectsNeverPresented as $subject): ?>
+                        <li><span><?= $escape($subject['title']) ?></span><span class="badge badge-<?= $escape(match ((int) $subject['difficulty']) { 1 => 'green', 2 => 'amber', 3 => 'red', default => '' }) ?>"><?= $escape($difficultyLabels[(int) $subject['difficulty']] ?? 'Inconnue') ?></span></li>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </ul>
+        </section>
 
-            <?php foreach($subjectsNeverPresented as $v) :?>
-                <li>
-                    <span><?= htmlspecialchars($v["title"]) ?></span>
-                    <span class="badge badge-amber">Moyen</span>
-                </li>
-
-            <?php endforeach ;?>
-            <li><span>Accessibilité web</span><span class="badge badge-green">Facile</span></li>
-        </ul>
-    </section>
-
-    <section class="card">
-        <h2>Apprenants sans présentation</h2>
-        <ul class="list">
-            <?php foreach($learnersWithoutPr as $v) :?>
-
-                <li><span><?= htmlspecialchars($v["name"]) ?></span><span class="badge badge-red">0 présentation</span></li>
-                
-            <?php endforeach;?>
-
-        </ul>
-    </section>
-</div>
-
+        <section class="card">
+            <h2>Apprenants sans présentation</h2>
+            <ul class="list">
+                <?php if (!$learnersWithoutPresentations): ?>
+                    <li><span>Tous les apprenants ont une présentation.</span></li>
+                <?php else: ?>
+                    <?php foreach ($learnersWithoutPresentations as $learner): ?>
+                        <li><span><?= $escape($learner['name']) ?></span><span class="badge badge-red">0 présentation</span></li>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </ul>
+        </section>
+    </div>
 </main>
-<!-- Pied de page -->
 <footer class="footer">VeilleHub · gestion des veilles de la classe</footer>
 </body>
 </html>
