@@ -39,6 +39,19 @@ $PresByCatStmt=$pdo->query($PresByCatQuery);
 
 $PresByCat=$PresByCatStmt->fetchAll(PDO::FETCH_ASSOC);
 
+$learnersWithoutPrQr=" select l.name, count(p.id) as presentations from learners as l left join presentations as p on l.id=p.learner_id group by l.id having presentations=0 ;";
+
+$learnersWithoutPrStmt=$pdo->query($learnersWithoutPrQr);
+
+$learnersWithoutPr=$learnersWithoutPrStmt->fetchAll(PDO::FETCH_ASSOC);
+
+
+$subjectsNeverPresentedQRY="select s.title ,count(p.id) as presentations from subjects as s left join presentations as p on p.subject_id=s.id group by s.id having presentations=0;";
+
+$subjectsNeverPresentedStmt=$pdo->query($subjectsNeverPresentedQRY);
+
+$subjectsNeverPresented=$subjectsNeverPresentedStmt->fetchAll(PDO::FETCH_ASSOC);
+
 ?>
 
 
@@ -125,7 +138,14 @@ $PresByCat=$PresByCatStmt->fetchAll(PDO::FETCH_ASSOC);
     <section class="card">
         <h2>Sujets jamais présentés</h2>
         <ul class="list">
-            <li><span>TypeScript : les bases</span><span class="badge badge-amber">Moyen</span></li>
+
+            <?php foreach($subjectsNeverPresented as $v) :?>
+                <li>
+                    <span><?= htmlspecialchars($v["title"]) ?></span>
+                    <span class="badge badge-amber">Moyen</span>
+                </li>
+
+            <?php endforeach ;?>
             <li><span>Accessibilité web</span><span class="badge badge-green">Facile</span></li>
         </ul>
     </section>
@@ -133,7 +153,12 @@ $PresByCat=$PresByCatStmt->fetchAll(PDO::FETCH_ASSOC);
     <section class="card">
         <h2>Apprenants sans présentation</h2>
         <ul class="list">
-            <li><span>Anas Bennani</span><span class="badge badge-red">0 présentation</span></li>
+            <?php foreach($learnersWithoutPr as $v) :?>
+
+                <li><span><?= htmlspecialchars($v["name"]) ?></span><span class="badge badge-red">0 présentation</span></li>
+                
+            <?php endforeach;?>
+
         </ul>
     </section>
 </div>
