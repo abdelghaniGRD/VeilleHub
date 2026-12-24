@@ -1,4 +1,45 @@
+<?php 
+    require __DIR__ . '/../config/database.php';
 
+    $query="SELECT
+        (SELECT COUNT(*) FROM trainers) AS trainers_count,
+        (SELECT COUNT(*) FROM learners) AS learners_count,
+        (SELECT COUNT(*) FROM subjects) AS subjects_count,
+        (SELECT COUNT(*) FROM presentations) AS presentations_count,
+        (SELECT AVG(grade) FROM presentations) AS average_note
+         ";
+
+$stmt=$pdo->query($query);
+
+
+$stats=$stmt->fetch(PDO::FETCH_ASSOC);
+
+$top3query="
+            select l.name,p.grade from
+             presentations as p
+              inner join learners as l 
+              on l.id=p.learner_id  
+              order by grade desc
+               limit 3;";
+
+$top3stmt=$pdo->query($top3query);
+
+$top3=$top3stmt->fetchAll(PDO::FETCH_ASSOC);
+
+
+$PresByCatQuery="
+                select s.category,count(p.id) as number 
+                from presentations as p
+                inner join subjects as s
+                on p.subject_id=s.id
+                group by s.category;
+                ";
+
+$PresByCatStmt=$pdo->query($PresByCatQuery);
+
+$PresByCat=$PresByCatStmt->fetchAll(PDO::FETCH_ASSOC);
+
+?>
 
 
 <!DOCTYPE html>
@@ -34,19 +75,19 @@
 <!-- Chiffres clés -->
 <section class="kpis">
     <div class="kpi">
-        <div class="kpi-value">18</div>
+        <div class="kpi-value"><?= $stats["learners_count"]?></div>
         <div class="kpi-label">Apprenants</div>
     </div>
     <div class="kpi">
-        <div class="kpi-value">12</div>
+        <div class="kpi-value"><?= $stats["subjects_count"]?></div>
         <div class="kpi-label">Sujets de veille</div>
     </div>
     <div class="kpi">
-        <div class="kpi-value">25</div>
+        <div class="kpi-value"><?= $stats["presentations_count"]?></div>
         <div class="kpi-label">Présentations</div>
     </div>
     <div class="kpi">
-        <div class="kpi-value">14.3</div>
+        <div class="kpi-value"><?= $stats["average_note"]?></div>
         <div class="kpi-label">Note moyenne / 20</div>
     </div>
 </section>
@@ -65,19 +106,19 @@
     <section class="card">
         <h2>Top 3 des apprenants</h2>
         <ul class="list">
-            <li><span>1. Salma Idrissi</span><strong>17.5</strong></li>
-            <li><span>2. Yassine Amrani</span><strong>16.0</strong></li>
-            <li><span>3. Hiba Ouali</span><strong>15.5</strong></li>
+            <li><span>1. <?= $top3[0]["name"] ?></span><strong><?= $top3[0]["grade"] ?></strong></li>
+            <li><span>2. <?= $top3[1]["name"] ?></span><strong><?= $top3[1]["grade"] ?></strong></li>
+            <li><span>3. <?= $top3[2]["name"] ?></span><strong><?= $top3[2]["grade"] ?></strong></li>
         </ul>
     </section>
 
     <section class="card">
         <h2>Présentations par catégorie</h2>
         <ul class="list">
-            <li><span>Backend</span><strong>9</strong></li>
-            <li><span>Base de données</span><strong>7</strong></li>
-            <li><span>Outils</span><strong>5</strong></li>
-            <li><span>Frontend</span><strong>4</strong></li>
+            <?php foreach($PresByCat as $v) :?>
+
+                <li><span><?= htmlspecialchars($v["category"]) ?></span><strong><?= htmlspecialchars($v["number"]) ?></strong></li>
+            <?php endforeach;?>
         </ul>
     </section>
 
