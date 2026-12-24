@@ -69,7 +69,7 @@ $subjectsNeverPresented=$subjectsNeverPresentedStmt->fetchAll(PDO::FETCH_ASSOC);
     <div class="topbar-inner">
         <a class="brand" href="index.html">Veille<span>Hub</span></a>
         <nav class="nav">
-            <a href="index.html">Statistiques</a>
+            <a href="index.php">Statistiques</a>
             <a href="sujets/index.html">Sujets</a>
             <a href="apprenants/index.html">Apprenants</a>
             <a href="presentations/index.html">Présentations</a>
