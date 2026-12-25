@@ -3,7 +3,7 @@
 
     $id=$_GET['id'];
 
-    $query="SELECT s.title,s.category,s.difficulty,t.name,s.description,s.description,s.trainer_id 
+    $query="SELECT s.title,s.category,s.difficulty,t.name,s.description,BIN_TO_UUID(s.trainer_id) as trainer_id
              from subjects as s
              inner join trainers t 
              on s.trainer_id=t.id
@@ -38,7 +38,31 @@
 
     $trainers=$trainersStmt->fetchAll(PDO::FETCH_ASSOC);
 
-    print_r($trainers);
+    $erreur="";
+
+    if($_SERVER["REQUEST_METHOD"]=="POST")
+    {
+        $titre=$_POST["titre"];
+        $categorie=$_POST["categorie"];
+        $trainer_id=$_POST["formateur_id"];
+        $description=$_POST["description"];
+        $difficult=$_POST["difficulte"];
+
+        if($titre!="" && $categorie!="" && $trainer_id!= "" && $description!= "")
+        {
+            $updateQuery=$pdo->prepare("update subjects 
+            set title = ?,category=?,difficulty=?, description =?,trainer_id=UUID_TO_BIN(?)
+             where id=UUID_TO_BIN(?)");
+
+            $updateQuery->execute([$titre,$categorie,$difficult,$description,$trainer_id,$id]);
+
+            header("Location: index.php?msg=modifie");
+            exit;
+        }else{
+            $erreur = "Veuillez remplir tous les champs.";
+
+        }
+    }
 ?>
 
 <!DOCTYPE html>
@@ -73,12 +97,18 @@
 </div>
 
 <!-- Message d'erreur -->
-<div class="alert alert-error">
-    Merci de corriger les erreurs suivantes :
-    <ul>
-        <li>La difficulté doit être 1, 2 ou 3.</li>
-    </ul>
-</div>
+<?php if($erreur != ""): ?>
+
+    <div class="alert alert-error">
+        Merci de corriger les erreurs suivantes :
+        <ul>
+        
+            <li> <?= $erreur ?></li>
+        
+        </ul>
+    </div>
+
+<?php endif ?>
 
 <!-- Formulaire -->
 <section class="card">
