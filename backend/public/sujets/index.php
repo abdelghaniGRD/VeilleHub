@@ -14,7 +14,7 @@ $stmt=$pdo->query($query);
 $stats=$stmt->fetch(PDO::FETCH_ASSOC);
 
 $subjectsQuery="
-            select s.title, s.category, s.difficulty,t.name 
+            select BIN_TO_UUID(s.id) as id, s.title, s.category, s.difficulty,t.name 
             from subjects as s
             inner join trainers as t
             on t.id=s.trainer_id
@@ -41,7 +41,7 @@ $subjects=$subjectsStmt->fetchAll(PDO::FETCH_ASSOC);
         <a class="brand" href="../index.php">Veille<span>Hub</span></a>
         <nav class="nav">
           <a href="../index.php">Statistiques</a>
-          <a href="../sujets/index.html">Sujets</a>
+          <a href="../sujets/index.php">Sujets</a>
           <a href="../apprenants/index.html">Apprenants</a>
           <a href="../presentations/index.html">Présentations</a>
         </nav>
@@ -78,12 +78,15 @@ $subjects=$subjectsStmt->fetchAll(PDO::FETCH_ASSOC);
             </tr>
           </thead>
           <tbody>
+
           <?php foreach($subjects as $v) :?>
             <tr>
               <td><?= htmlspecialchars($v["title"]) ?></td>
+
               <td>
                 <span class="badge"><?= htmlspecialchars($v["category"]) ?></span>
               </td>
+
               <td>
                 <span class="badge badge-<?= 
                       match((int)$v["difficulty"]){
@@ -104,10 +107,11 @@ $subjects=$subjectsStmt->fetchAll(PDO::FETCH_ASSOC);
                   ?>
                 </span>
               </td>
+
               <td><?= htmlspecialchars($v["name"]) ?></td>
 
               <td class="actions">
-                <a class="btn btn-light btn-sm" href="../sujets/edit.html?id=1"
+                <a class="btn btn-light btn-sm" href="../sujets/edit.php?id=<?= $v["id"] ?>"
                   >Modifier</a
                 >
                 <form method="post" action="#">
@@ -120,40 +124,7 @@ $subjects=$subjectsStmt->fetchAll(PDO::FETCH_ASSOC);
             </tr>
 
             <?php endforeach ;?>
-            <tr>
-              <td>Docker pour les débutants</td>
-              <td><span class="badge">Outils</span></td>
-              <td><span class="badge badge-green">Facile</span></td>
-              <td>Karim Alaoui</td>
-              <td class="actions">
-                <a class="btn btn-light btn-sm" href="../sujets/edit.html?id=1"
-                  >Modifier</a
-                >
-                <form method="post" action="#">
-                  <input type="hidden" name="id" value="1" />
-                  <button class="btn btn-danger btn-sm" type="submit">
-                    Supprimer
-                  </button>
-                </form>
-              </td>
-            </tr>
-            <tr>
-              <td>Les jointures SQL</td>
-              <td><span class="badge">Base de données</span></td>
-              <td><span class="badge badge-amber">Moyen</span></td>
-              <td>Nadia Chraibi</td>
-              <td class="actions">
-                <a class="btn btn-light btn-sm" href="../sujets/edit.html?id=2"
-                  >Modifier</a
-                >
-                <form method="post" action="#">
-                  <input type="hidden" name="id" value="2" />
-                  <button class="btn btn-danger btn-sm" type="submit">
-                    Supprimer
-                  </button>
-                </form>
-              </td>
-            </tr>
+         
           </tbody>
         </table>
       </section>

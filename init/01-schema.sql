@@ -5,14 +5,15 @@ CREATE DATABASE veillehub;
 USE veillehub;
 
 DROP TABLE IF EXISTS trainers;
+
 CREATE Table trainers (
   id BINARY(16) PRIMARY KEY DEFAULT (UUID_TO_BIN(UUID(), 1)),
   name varchar(100) not null,
   email varchar(150) not null unique
 );
 
-
 DROP TABLE IF EXISTS subjects;
+
 create Table subjects (
   id BINARY(16) PRIMARY KEY DEFAULT (UUID_TO_BIN(UUID(), 1)),
   title varchar(150) not null,
