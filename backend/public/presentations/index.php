@@ -94,6 +94,10 @@ $msg=$_GET["msg"] ?? '';
 <!-- Message de succès -->
 <?php if($msg==='added'):?>
     <div class="alert alert-success">La présentation a bien été enregistrée.</div>
+
+<?php elseif($msg==='updated'):?>
+    <div class="alert alert-success">La présentation mise a jour enregistrée.</div>
+
 <?php endif ?>
 
 
