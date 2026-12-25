@@ -1,3 +1,63 @@
+<?php 
+    require __DIR__ . '/../../config/database.php';
+
+    $categories=[
+        "front-end"=>"Front-end",
+        "back-end"=>"Backend",
+        "database"=>"Database",
+        "tools"=>"Tools",
+        "soft skills"=>"Soft Skills"
+    ];
+
+    $difficulty=[
+        "1"=>"Facile",
+        "2"=>"Moyen",
+        "3"=>"Difficile"
+    ];
+
+    $trainersQuery="select BIN_TO_UUID(t.id) as id,t.name
+                     from trainers as t;";
+
+    
+    $trainersStmt=$pdo->prepare($trainersQuery);
+
+    $trainersStmt->execute();
+
+    $trainers=$trainersStmt->fetchAll(PDO::FETCH_ASSOC);
+
+    $erreur="";
+
+    if($_SERVER["REQUEST_METHOD"]=="POST")
+    {
+        $titre=$_POST["titre"];
+        $categorie=$_POST["categorie"];
+        $trainer_id=$_POST["formateur_id"];
+        $description=$_POST["description"];
+        $difficult=$_POST["difficulte"];
+
+        if($titre!="" && $categorie!="" && $trainer_id!= "" && $description!= "" && $difficult!="")
+        {
+            $updateQuery=$pdo->prepare(
+                    "insert into subjects(title,category,difficulty,description,trainer_id) 
+                    values(:title,:category,:difficulty, :description,UUID_TO_BIN(:trainer_id))
+                    ;");
+
+            $updateQuery->execute([":title"=>$titre,
+                                   ":category"=> $categorie,
+                                   ":difficulty"=>$difficult,
+                                   ":description"=>$description,
+                                   ":trainer_id"=>$trainer_id]);
+
+            header("Location: index.php?msg=ajouter");
+            exit;
+        }else{
+            $erreur = "Veuillez remplir tous les champs.";
+
+        }
+    }
+?>
+
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -30,12 +90,16 @@
 </div>
 
 <!-- Message d'erreur -->
+<?php if($erreur != ""): ?>
+
 <div class="alert alert-error">
     Merci de corriger les erreurs suivantes :
     <ul>
-        <li>Le titre est obligatoire.</li>
+        <li> <?= $erreur ?></li>
     </ul>
 </div>
+
+<?php endif ?>
 
 <!-- Formulaire -->
 <section class="card">
@@ -46,24 +110,34 @@
         </div>
 
         <div class="form-row">
+
             <div>
                 <label for="categorie">Catégorie</label>
                 <select id="categorie" name="categorie">
                     <option value="">— Choisir —</option>
-                    <option value="front">Frontend</option>
-                    <option value="back">Backend</option>
-                    <option value="bdd">Base de données</option>
-                    <option value="outils">Outils</option>
-                    <option value="soft_skills">Soft skills</option>
+                <?php foreach ($categories as $value=>$label):?>
+
+                    <option value="<?= htmlspecialchars($value) ?>" >
+                        <?= htmlspecialchars($label) ?>
+                    </option>
+
+                <?php endforeach ;?>
+                    
                 </select>
             </div>
+
             <div>
                 <label for="difficulte">Difficulté</label>
                 <select id="difficulte" name="difficulte">
                     <option value="">— Choisir —</option>
-                    <option value="1">1 · Facile</option>
-                    <option value="2">2 · Moyen</option>
-                    <option value="3">3 · Difficile</option>
+                    <?php foreach ($difficulty as $value=>$label):?>
+
+                        <option value="<?= htmlspecialchars($value) ?>">
+                            <?= htmlspecialchars($label) ?>
+                        </option>
+
+                    <?php endforeach ;?>
+                   
                 </select>
             </div>
         </div>
@@ -72,8 +146,13 @@
             <label for="formateur_id">Proposé par</label>
             <select id="formateur_id" name="formateur_id">
                 <option value="">— Choisir un formateur —</option>
-                <option value="1">Karim Alaoui</option>
-                <option value="2">Nadia Chraibi</option>
+                <?php foreach ($trainers as $v):?>
+
+                    <option value="<?= htmlspecialchars($v["id"]) ?>">
+                        <?= htmlspecialchars($v["name"]) ?>
+                    </option>
+
+                <?php endforeach ;?>
             </select>
         </div>
 

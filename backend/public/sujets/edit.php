@@ -93,7 +93,7 @@
         <h1>Modifier un sujet</h1>
         <p class="subtitle">Mettre à jour les informations du sujet.</p>
     </div>
-    <a class="btn btn-light" href="../sujets/index.html">← Retour à la liste</a>
+    <a class="btn btn-light" href="../sujets/index.php">← Retour à la liste</a>
 </div>
 
 <!-- Message d'erreur -->
@@ -102,9 +102,7 @@
     <div class="alert alert-error">
         Merci de corriger les erreurs suivantes :
         <ul>
-        
             <li> <?= $erreur ?></li>
-        
         </ul>
     </div>
 

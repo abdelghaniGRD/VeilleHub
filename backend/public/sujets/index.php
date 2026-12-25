@@ -1,13 +1,13 @@
 <?php 
-    require __DIR__ . '/../../config/database.php';
+  require __DIR__ . '/../../config/database.php';
 
-    $query="SELECT
-                  (SELECT COUNT(*) FROM trainers) AS trainers_count,
-                  (SELECT COUNT(*) FROM learners) AS learners_count,
-                  (SELECT COUNT(*) FROM subjects) AS subjects_count,
-                  (SELECT COUNT(*) FROM presentations) AS presentations_count,
-                  (SELECT AVG(grade) FROM presentations) AS average_note
-         ";
+  $query="SELECT
+                (SELECT COUNT(*) FROM trainers) AS trainers_count,
+                (SELECT COUNT(*) FROM learners) AS learners_count,
+                (SELECT COUNT(*) FROM subjects) AS subjects_count,
+                (SELECT COUNT(*) FROM presentations) AS presentations_count,
+                (SELECT AVG(grade) FROM presentations) AS average_note
+        ";
 
 $stmt=$pdo->query($query);
 
@@ -23,6 +23,33 @@ $subjectsQuery="
 $subjectsStmt=$pdo->query($subjectsQuery);
 
 $subjects=$subjectsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+
+    if($_SERVER["REQUEST_METHOD"]=="POST")
+    {
+        $id=$_POST["id"];
+        echo($id);
+        
+        if($titre!="" && $categorie!="" && $trainer_id!= "" && $description!= "" && $difficult!="")
+        {
+            $updateQuery=$pdo->prepare(
+                    "insert into subjects(title,category,difficulty,description,trainer_id) 
+                    values(:title,:category,:difficulty, :description,UUID_TO_BIN(:trainer_id))
+                    ;");
+
+            $updateQuery->execute([":title"=>$titre,
+                                   ":category"=> $categorie,
+                                   ":difficulty"=>$difficult,
+                                   ":description"=>$description,
+                                   ":trainer_id"=>$trainer_id]);
+
+            header("Location: index.php?msg=ajouter");
+            exit;
+        }else{
+            $erreur = "Veuillez remplir tous les champs.";
+
+        }
+    }
 
 ?>
 
@@ -54,7 +81,7 @@ $subjects=$subjectsStmt->fetchAll(PDO::FETCH_ASSOC);
           <h1>Sujets de veille</h1>
           <p class="subtitle">Les sujets proposés par l'équipe pédagogique.</p>
         </div>
-        <a class="btn" href="../sujets/create.html">+ Ajouter un sujet</a>
+        <a class="btn" href="../sujets/create.php">+ Ajouter un sujet</a>
       </div>
 
       <!-- Message de succès -->
@@ -115,7 +142,7 @@ $subjects=$subjectsStmt->fetchAll(PDO::FETCH_ASSOC);
                   >Modifier</a
                 >
                 <form method="post" action="#">
-                  <input type="hidden" name="id" value="1" />
+                  <input type="hidden" name="id" value="<?= $v["id"] ?>" />
                   <button class="btn btn-danger btn-sm" type="submit">
                     Supprimer
                   </button>
