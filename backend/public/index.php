@@ -1,6 +1,8 @@
 <?php 
     require __DIR__ . '/../config/database.php';
 
+    // $message=_get
+
     $query="SELECT
         (SELECT COUNT(*) FROM trainers) AS trainers_count,
         (SELECT COUNT(*) FROM learners) AS learners_count,

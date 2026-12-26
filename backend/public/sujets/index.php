@@ -1,13 +1,44 @@
 <?php 
   require __DIR__ . '/../../config/database.php';
 
-  $query="SELECT
-                (SELECT COUNT(*) FROM trainers) AS trainers_count,
-                (SELECT COUNT(*) FROM learners) AS learners_count,
-                (SELECT COUNT(*) FROM subjects) AS subjects_count,
-                (SELECT COUNT(*) FROM presentations) AS presentations_count,
-                (SELECT AVG(grade) FROM presentations) AS average_note
-        ";
+
+// 1. Handle POST actions FIRST (before fetching data)
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+  $id = $_POST["id"] ?? "";
+  
+  if ($id !== "") {
+      $countStmt = $pdo->prepare("SELECT COUNT(p.id) FROM presentations AS p WHERE p.subject_id = UUID_TO_BIN(:id)");
+      $countStmt->execute([":id" => $id]);
+      $count = $countStmt->fetchColumn();
+      
+      if ($count > 0) {
+          // Redirect with error status
+          header("Location: " . $_SERVER['PHP_SELF'] . "?msg=error_presented");
+          exit;
+      } else {
+          // Delete the subject (Note: MySQL DELETE syntax doesn't use 'AS s' unless specified before FROM)
+          $deleteStmt = $pdo->prepare("DELETE FROM subjects WHERE id = UUID_TO_BIN(:id)");
+          $deleteStmt->execute([":id" => $id]);
+
+          // Redirect with success status
+          header("Location: " . $_SERVER['PHP_SELF'] . "?msg=deleted");
+          exit;
+      }
+  }
+}
+
+
+$erreur ="";
+
+$success="";
+
+$query="SELECT
+              (SELECT COUNT(*) FROM trainers) AS trainers_count,
+              (SELECT COUNT(*) FROM learners) AS learners_count,
+              (SELECT COUNT(*) FROM subjects) AS subjects_count,
+              (SELECT COUNT(*) FROM presentations) AS presentations_count,
+              (SELECT AVG(grade) FROM presentations) AS average_note
+      ";
 
 $stmt=$pdo->query($query);
 
@@ -24,32 +55,7 @@ $subjectsStmt=$pdo->query($subjectsQuery);
 
 $subjects=$subjectsStmt->fetchAll(PDO::FETCH_ASSOC);
 
-
-    if($_SERVER["REQUEST_METHOD"]=="POST")
-    {
-        $id=$_POST["id"];
-        echo($id);
-        
-        if($titre!="" && $categorie!="" && $trainer_id!= "" && $description!= "" && $difficult!="")
-        {
-            $updateQuery=$pdo->prepare(
-                    "insert into subjects(title,category,difficulty,description,trainer_id) 
-                    values(:title,:category,:difficulty, :description,UUID_TO_BIN(:trainer_id))
-                    ;");
-
-            $updateQuery->execute([":title"=>$titre,
-                                   ":category"=> $categorie,
-                                   ":difficulty"=>$difficult,
-                                   ":description"=>$description,
-                                   ":trainer_id"=>$trainer_id]);
-
-            header("Location: index.php?msg=ajouter");
-            exit;
-        }else{
-            $erreur = "Veuillez remplir tous les champs.";
-
-        }
-    }
+$msg=$_GET["msg"] ?? '';
 
 ?>
 
@@ -84,13 +90,16 @@ $subjects=$subjectsStmt->fetchAll(PDO::FETCH_ASSOC);
         <a class="btn" href="../sujets/create.php">+ Ajouter un sujet</a>
       </div>
 
-      <!-- Message de succès -->
-      <div class="alert alert-success">Le sujet a bien été enregistré.</div>
-
-      <!-- Message d'erreur -->
-      <div class="alert alert-error">
-        Ce sujet a déjà été présenté : il ne peut pas être supprimé.
-      </div>
+      
+          <?php if($msg==='deleted'):?>
+            <div class="alert alert-success">Le sujet a bien été supprimé.</div>
+          <?php elseif($msg==='error_presented') :?>
+            <!-- Message d'erreur -->
+            <div class="alert alert-error">
+                Ce sujet a déjà été présenté : il ne peut pas être supprimé.
+            </div>
+          <?php endif ?>
+      
 
       <!-- Tableau des sujets -->
       <section class="card table-wrap">
