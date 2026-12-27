@@ -42,12 +42,14 @@ create Table presentations (
   learner_id BINARY(16) not null,
   constraint fk_learner_id
     foreign key (learner_id)
-    references learners(id),
+    references learners(id)
+    ON DELETE CASCADE,
 
   subject_id BINARY(16) not null,
   constraint fk_subjects
     foreign key (subject_id)
-    references subjects(id),
+    references subjects(id)
+    ON DELETE RESTRICT,
    
   presentation_date date not null,
   grade decimal(4,2) null default null,

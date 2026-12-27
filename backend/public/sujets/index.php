@@ -32,18 +32,6 @@ $erreur ="";
 
 $success="";
 
-$query="SELECT
-              (SELECT COUNT(*) FROM trainers) AS trainers_count,
-              (SELECT COUNT(*) FROM learners) AS learners_count,
-              (SELECT COUNT(*) FROM subjects) AS subjects_count,
-              (SELECT COUNT(*) FROM presentations) AS presentations_count,
-              (SELECT AVG(grade) FROM presentations) AS average_note
-      ";
-
-$stmt=$pdo->query($query);
-
-$stats=$stmt->fetch(PDO::FETCH_ASSOC);
-
 $subjectsQuery="
             select BIN_TO_UUID(s.id) as id, s.title, s.category, s.difficulty,t.name 
             from subjects as s
@@ -75,7 +63,7 @@ $msg=$_GET["msg"] ?? '';
         <nav class="nav">
           <a href="../index.php">Statistiques</a>
           <a href="../sujets/index.php">Sujets</a>
-          <a href="../apprenants/index.html">Apprenants</a>
+          <a href="../apprenants/index.php">Apprenants</a>
           <a href="../presentations/index.html">Présentations</a>
         </nav>
       </div>
