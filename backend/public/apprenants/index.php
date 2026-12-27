@@ -88,6 +88,12 @@ $msg=$_GET["msg"] ?? '';
         <div class="alert alert-error">
             Erreur au suppression de L'apprenant.
         </div>
+        
+    <?php elseif($msg==='added') :?>
+        <div class="alert alert-success">
+            L'apprenant a été ajouté avec succès.
+        </div>
+    
 <?php endif ?>
 
 

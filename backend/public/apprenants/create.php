@@ -1,3 +1,37 @@
+<?php 
+    require __DIR__ . '/../../config/database.php';
+
+    if($_SERVER["REQUEST_METHOD"]=="POST")
+    {
+        $name=$_POST["nom"];
+        $lastName=$_POST["prenom"];
+        $email=$_POST["email"];
+        $class_name=$_POST["classe"];
+        
+        if($name!="" && $lastName!="" && $email!= "" && $class_name!= "")
+        {
+            $updateQuery=$pdo->prepare(
+                    "insert into learners(name,email,class_name) 
+                    values(:name,:email,:class_name)
+                    ;");
+
+            $updateQuery->execute([":name"=>$name . " " . $lastName,
+                                   ":email"=> $email,
+                                   ":class_name"=>$class_name
+                                   ]);
+
+            header("Location: index.php?msg=added");
+            exit;
+        }else{
+            $erreur = "Veuillez remplir tous les champs.";
+
+        }
+    }
+
+    $erreur="";
+
+?>
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -26,16 +60,20 @@
         <h1>Ajouter un apprenant</h1>
         <p class="subtitle">Inscrire un apprenant dans VeilleHub.</p>
     </div>
-    <a class="btn btn-light" href="../apprenants/index.html">← Retour à la liste</a>
+    <a class="btn btn-light" href="../apprenants/index.php">← Retour à la liste</a>
 </div>
 
 <!-- Message d'erreur -->
+<?php if($erreur != ""): ?>
+
 <div class="alert alert-error">
     Merci de corriger les erreurs suivantes :
     <ul>
-        <li>L'adresse email n'est pas valide.</li>
+        <li> <?= $erreur ?></li>
     </ul>
 </div>
+
+<?php endif ?>
 
 <!-- Formulaire -->
 <section class="card">
@@ -63,7 +101,7 @@
 
         <div class="form-actions">
             <button class="btn" type="submit">Enregistrer</button>
-            <a class="btn btn-light" href="../apprenants/index.html">Annuler</a>
+            <a class="btn btn-light" href="../apprenants/index.php">Annuler</a>
         </div>
     </form>
 </section>
