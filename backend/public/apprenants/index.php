@@ -7,22 +7,25 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
   
   if ($id !== "") {
      
-      
       // Delete the subject (Note: MySQL DELETE syntax doesn't use 'AS s' unless specified before FROM)
-      $deleteStmt = $pdo->prepare("DELETE FROM subjects WHERE id = UUID_TO_BIN(:id)");
-      $deleteStmt->execute([":id" => $id]);
-      if($rowCount>0)
-      {
-          // Redirect with success status
-          header("Location: " . $_SERVER['PHP_SELF'] . "?msg=deleted");
-            exit;
-            
-        }else{
-            // Redirect with error status
-            header("Location: " . $_SERVER['PHP_SELF'] . "?msg=error_presented");
-            exit;
+      $deleteStmt = $pdo->prepare("DELETE FROM learners WHERE id = UUID_TO_BIN(:id)");
 
-        }
+      $deleteStmt->execute([":id" => $id]);
+
+      $deletedRows = $deleteStmt->rowCount();
+
+    if($deletedRows>0)
+    {
+        // Redirect with success status
+        header("Location: " . $_SERVER['PHP_SELF'] . "?msg=deleted");
+        exit;
+            
+    }else{
+        // Redirect with error status
+        header("Location: " . $_SERVER['PHP_SELF'] . "?msg=not_deleted");
+        exit;
+
+    }
       
   }
 }
@@ -57,7 +60,7 @@ $msg=$_GET["msg"] ?? '';
 <!-- Barre de navigation -->
 <header class="topbar">
     <div class="topbar-inner">
-        <a class="brand" href="../index.html">Veille<span>Hub</span></a>
+        <a class="brand" href="../index.php">Veille<span>Hub</span></a>
         <nav class="nav">
             <a href="../index.php">Statistiques</a>
             <a href="../sujets/index.php">Sujets</a>
@@ -74,11 +77,19 @@ $msg=$_GET["msg"] ?? '';
         <h1>Apprenants</h1>
         <p class="subtitle">Les apprenants de la classe.</p>
     </div>
-    <a class="btn" href="../apprenants/create.html">+ Ajouter un apprenant</a>
+    <a class="btn" href="../apprenants/create.php">+ Ajouter un apprenant</a>
 </div>
 
-<!-- Message de succès -->
-<div class="alert alert-success">L'apprenant a bien été enregistré.</div>
+<?php if($msg==='deleted'):?>
+    <div class="alert alert-success">L'apprenant a bien été supprimer.</div>
+            
+    <?php elseif($msg==='not_deleted') :?>
+        <!-- Message d'erreur -->
+        <div class="alert alert-error">
+            Erreur au suppression de L'apprenant.
+        </div>
+<?php endif ?>
+
 
 <!-- Tableau des apprenants -->
 <section class="card table-wrap">
