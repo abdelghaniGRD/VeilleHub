@@ -1,3 +1,65 @@
+<?php 
+  require __DIR__ . '/../../config/database.php';
+
+// 1. Handle POST actions FIRST (before fetching data)
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+  $id = $_POST["id"] ?? "";
+  
+  if ($id !== "") {
+     
+      // Delete the subject (Note: MySQL DELETE syntax doesn't use 'AS s' unless specified before FROM)
+      $deleteStmt = $pdo->prepare("DELETE FROM learners WHERE id = UUID_TO_BIN(:id)");
+
+      $deleteStmt->execute([":id" => $id]);
+
+      $deletedRows = $deleteStmt->rowCount();
+
+    if($deletedRows>0)
+    {
+        // Redirect with success status
+        header("Location: " . $_SERVER['PHP_SELF'] . "?msg=deleted");
+        exit;
+            
+    }else{
+        // Redirect with error status
+        header("Location: " . $_SERVER['PHP_SELF'] . "?msg=not_deleted");
+        exit;
+
+    }
+      
+  }
+}
+
+$erreur ="";
+
+$success="";
+
+$presentationsQuery=" SELECT BIN_TO_UUID(p.id) as id,
+                      BIN_TO_UUID(p.learner_id) as learner_id,
+                      BIN_TO_UUID(p.subject_id) as subject_id,
+                      p.presentation_date,
+                      p.grade,
+                      p.feedback,
+                      l.name,
+                      s.title
+
+                from presentations as p
+                INNER JOIN learners as l
+                ON l.id=p.learner_id
+
+                INNER JOIN subjects as s
+                ON p.subject_id=s.id
+                ;";
+
+$presentationsStmt=$pdo->query($presentationsQuery);
+
+$presentations=$presentationsStmt->fetchAll(PDO::FETCH_ASSOC);
+
+$msg=$_GET["msg"] ?? '';
+
+?>
+
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -46,34 +108,30 @@
             </tr>
         </thead>
         <tbody>
+        <?php foreach($presentations as $v) :?>
+
             <tr>
-                <td>15/12/2026</td>
-                <td>Salma Idrissi</td>
-                <td>Docker pour les débutants</td>
-                <td><span class="badge badge-green">17 / 20</span></td>
-                <td>Démo claire, très bonne gestion du temps.</td>
+                <td><?= $v["presentation_date"] ?></td>
+                <td><?= $v["name"] ?></td>
+                <td><?= $v["title"] ?></td>
+                <td>                  
+                    <span class="badge badge-green">
+                         <?= $v["grade"] ? $v["grade"] . " / 20 " : "Non noté" ?> 
+                    </span>
+                    
+                </td>
+                <td><?= $v["feedback"] ?></td>
                 <td class="actions">
-                    <a class="btn btn-light btn-sm" href="../presentations/edit.php?id=1">Noter</a>
+                    <a class="btn btn-light btn-sm" href="../presentations/edit.php?id=<?= $v["id"] ?>">Noter</a>
                     <form method="post" action="#">
-                        <input type="hidden" name="id" value="1">
+                        <input type="hidden" name="id" value="<?= $v["id"] ?>">
                         <button class="btn btn-danger btn-sm" type="submit">Supprimer</button>
                     </form>
                 </td>
             </tr>
-            <tr>
-                <td>22/12/2026</td>
-                <td>Yassine Amrani</td>
-                <td>Les jointures SQL</td>
-                <td><span class="badge badge-amber">Pas encore notée</span></td>
-                <td class="empty">—</td>
-                <td class="actions">
-                    <a class="btn btn-light btn-sm" href="../presentations/edit.php?id=2">Noter</a>
-                    <form method="post" action="#">
-                        <input type="hidden" name="id" value="2">
-                        <button class="btn btn-danger btn-sm" type="submit">Supprimer</button>
-                    </form>
-                </td>
-            </tr>
+
+        <?php endforeach ;?>
+           
         </tbody>
     </table>
 </section>
