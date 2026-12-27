@@ -93,6 +93,11 @@ $msg=$_GET["msg"] ?? '';
         <div class="alert alert-success">
             L'apprenant a été ajouté avec succès.
         </div>
+
+        <?php elseif($msg==='modifie') :?>
+        <div class="alert alert-success">
+            L'apprenant a été mise a jour avec succès.
+        </div>
     
 <?php endif ?>
 
